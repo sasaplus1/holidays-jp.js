@@ -3,6 +3,18 @@ export type HolidayInfo = {
     endDate: Date;
     name: string;
     startDate: Date;
+    /**
+     * The original holiday this day substitutes for.
+     *
+     * Only present on a substitute holiday (振替休日): a `休日` that
+     * follows a holiday falling on a Sunday. The original day remains
+     * a holiday itself, so both days are holidays. A `休日` between
+     * two holidays (国民の休日) has no `substituteFor`.
+     */
+    substituteFor?: {
+        date: string;
+        name: string;
+    };
 };
 export type HolidayMap = {
     [key: string]: {
@@ -12,6 +24,10 @@ export type HolidayMap = {
     };
 };
 export declare const holidays: {
+    substituteFor?: {
+        date: string;
+        name: string;
+    };
     date: string;
     endDate: Date;
     name: string;

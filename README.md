@@ -40,6 +40,23 @@ const date = new Date(2019, 1 - 1, 1, 0, 0, 0, 0);
 holidays.getHolidayInfo(date); // => { date: '2019-01-01', name: '元日', ... }
 ```
 
+A substitute holiday (振替休日) also has a `substituteFor` property
+naming the original holiday it stands in for. The original day
+remains a holiday itself, so both days are holidays. A citizens'
+holiday (国民の休日) between two holidays has no `substituteFor`.
+
+```js
+const date = new Date('2026-05-06T00:00:00+09:00');
+
+holidays.getHolidayInfo(date);
+// => {
+//   date: '2026-05-06',
+//   name: '休日',
+//   substituteFor: { date: '2026-05-03', name: '憲法記念日' },
+//   ...
+// }
+```
+
 ### CLI
 
 holidays-jp.js has CLI command:

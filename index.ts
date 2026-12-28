@@ -5,6 +5,18 @@ export type HolidayInfo = {
   endDate: Date;
   name: string;
   startDate: Date;
+  /**
+   * The original holiday this day substitutes for.
+   *
+   * Only present on a substitute holiday (振替休日): a `休日` that
+   * follows a holiday falling on a Sunday. The original day remains
+   * a holiday itself, so both days are holidays. A `休日` between
+   * two holidays (国民の休日) has no `substituteFor`.
+   */
+  substituteFor?: {
+    date: string;
+    name: string;
+  };
 };
 
 export type HolidayMap = {
@@ -16,6 +28,60 @@ export type HolidayMap = {
 };
 
 const { holidays: baseHolidays } = japanesePublicHolidays;
+
+const baseHolidayNames = new Map(
+  baseHolidays.map(function (holiday) {
+    return [holiday.date, holiday.name] as const;
+  })
+);
+
+/**
+ * Find the Sunday holiday a substitute holiday (振替休日) stands in for.
+ *
+ * In the source data a substitute holiday is named `休日`, the same as
+ * a citizens' holiday (国民の休日) between two holidays. A `休日` is a
+ * substitute only when walking back over consecutive holidays reaches
+ * a named holiday on a Sunday.
+ *
+ * @param date - date string of the holiday, `YYYY-MM-DD`
+ * @param name - name of the holiday
+ * @returns the original holiday, or undefined if not a substitute
+ */
+function findSubstituteFor(
+  date: string,
+  name: string
+): HolidayInfo['substituteFor'] {
+  if (name !== '休日') {
+    return undefined;
+  }
+
+  const [year, month, day] = date.split('-').map(Number);
+
+  if (year === undefined || month === undefined || day === undefined) {
+    return undefined;
+  }
+
+  let cursor = Date.UTC(year, month - 1, day);
+
+  for (;;) {
+    cursor -= 1000 * 60 * 60 * 24;
+
+    const previous = new Date(cursor);
+    const previousDate = previous.toISOString().slice(0, 10);
+    const previousName = baseHolidayNames.get(previousDate);
+
+    if (previousName === undefined) {
+      return undefined;
+    }
+
+    if (previous.getUTCDay() === 0 && previousName !== '休日') {
+      return {
+        date: previousDate,
+        name: previousName
+      };
+    }
+  }
+}
 
 // NOTE: JST is UTC+9:00
 const jstOffsetHour = 1000 * 60 * 60 * 9;
@@ -42,11 +108,14 @@ export const holidays = baseHolidays.reverse().map(function (holiday) {
     Date.UTC(year, month - 1, day + 1, 0, 0, 0, 0) - jstOffsetHour - 1
   );
 
+  const substituteFor = findSubstituteFor(date, name);
+
   return {
     date,
     endDate,
     name,
-    startDate
+    startDate,
+    ...(substituteFor === undefined ? {} : { substituteFor })
   };
 });
 
