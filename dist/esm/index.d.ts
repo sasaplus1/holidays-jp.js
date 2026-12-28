@@ -11,12 +11,7 @@ export type HolidayMap = {
         };
     };
 };
-export declare const holidays: {
-    date: string;
-    endDate: Date;
-    name: string;
-    startDate: Date;
-}[];
+export declare const holidays: HolidayInfo[];
 export declare const holidayMap: HolidayMap;
 /**
  * get holiday info

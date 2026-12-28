@@ -4,7 +4,12 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 /* eslint-enable node/no-missing-import */
 
-import { getHolidayInfo, isHoliday } from './dist/cjs/index.js';
+import {
+  getHolidayInfo,
+  holidayMap,
+  holidays,
+  isHoliday
+} from './dist/cjs/index.js';
 
 describe('holidays-jp', function () {
   const jstOffset = 1000 * 60 * 60 * 9;
@@ -62,6 +67,43 @@ describe('holidays-jp', function () {
       const date = new Date(Date.UTC(2019, 1 - 1, 2, 0, 0, 0, 0) - jstOffset);
 
       assert(!isHoliday(date));
+    });
+  });
+
+  describe('lookup does not mutate exported data', function () {
+    it('should not add keys to holidayMap for out-of-range dates', function () {
+      const before = Object.keys(holidayMap).length;
+
+      assert(getHolidayInfo(new Date(Date.UTC(1800, 0, 1))) === null);
+      assert(!isHoliday(new Date(Date.UTC(1800, 0, 1))));
+
+      assert(!('1800' in holidayMap));
+      assert(Object.keys(holidayMap).length === before);
+    });
+    it('should return the same object as in holidays and holidayMap', function () {
+      const date = new Date(Date.UTC(2019, 0, 1, 0, 0, 0, 0) - jstOffset);
+      const info = getHolidayInfo(date);
+
+      assert(info !== null);
+      assert(holidays.includes(info));
+      assert(holidayMap['2019']?.['01']?.['01'] === info);
+    });
+    it('should keep holidays newest first', function () {
+      const first = holidays[0];
+      const last = holidays[holidays.length - 1];
+
+      assert(first !== undefined && last !== undefined);
+      assert(first.date > last.date);
+    });
+    it('should throw TypeError for non-Date input', function () {
+      const notDate = '2019-01-01' as unknown as Date;
+
+      assert.throws(function () {
+        getHolidayInfo(notDate);
+      }, TypeError);
+      assert.throws(function () {
+        isHoliday(notDate);
+      }, TypeError);
     });
   });
 });
